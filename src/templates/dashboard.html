@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌡️ Hệ thống phát hiện bất thường nhiệt độ</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            color: #1e3c72;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1rem;
+        }
+
+        /* Hướng dẫn */
+        .guide {
+            background: #e8f4f8;
+            border-left: 5px solid #2a5298;
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .guide h3 {
+            color: #1e3c72;
+            margin-bottom: 10px;
+        }
+
+        .guide ol {
+            margin-left: 20px;
+            line-height: 1.8;
+            color: #333;
+        }
+
+        /* 3 bước */
+        .steps {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .step-card {
+            flex: 1;
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            min-width: 180px;
+        }
+
+        .step-number {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            font-size: 1.8rem;
+            font-weight: bold;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+        }
+
+        .step-card h3 {
+            color: #1e3c72;
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+
+        .step-card p {
+            color: #666;
+            font-size: 0.85rem;
+        }
+
+        /* Trạng thái */
+        .status-card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .status-title {
+            font-size: 1.1rem;
+            margin-bottom: 12px;
+            color: #333;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-weight: bold;
+        }
+
+        .bg-green { background: #d4edda; color: #155724; }
+        .bg-red { background: #f8d7da; color: #721c24; }
+        .bg-yellow { background: #fff3cd; color: #856404; }
+
+        /* ===== NÚT TẠO DỮ LIỆU MẪU - RẤT TO VÀ RÕ ===== */
+        .scenario-section {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .scenario-title {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .scenario-desc {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .scenario-btn {
+            padding: 25px 15px;
+            border: none;
+            border-radius: 16px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .scenario-btn .icon {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        .scenario-btn .name {
+            font-size: 1.2rem;
+            margin-bottom: 6px;
+        }
+
+        .scenario-btn .info {
+            font-size: 0.75rem;
+            font-weight: normal;
+            opacity: 0.8;
+        }
+
+        .btn-normal { background: #d4edda; color: #155724; border: 2px solid #155724; }
+        .btn-normal:hover { background: #c3e6cb; transform: translateY(-5px); }
+        
+        .btn-hot { background: #f8d7da; color: #721c24; border: 2px solid #721c24; }
+        .btn-hot:hover { background: #f5c6cb; transform: translateY(-5px); }
+        
+        .btn-spike { background: #fff3cd; color: #856404; border: 2px solid #856404; }
+        .btn-spike:hover { background: #ffeaa7; transform: translateY(-5px); }
+        
+        .btn-stuck { background: #d1ecf1; color: #0c5460; border: 2px solid #0c5460; }
+        .btn-stuck:hover { background: #bee5eb; transform: translateY(-5px); }
+
+        /* Thông báo đã tạo */
+        .alert-msg {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 10px;
+            margin-top: 15px;
+            text-align: center;
+            display: none;
+        }
+
+        /* Nút kiểm tra chính */
+        .main-btn {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            padding: 18px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            width: 100%;
+            margin: 20px 0;
+            transition: all 0.3s;
+        }
+
+        .main-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .main-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Kết quả */
+        .result-section {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-top: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .result-header {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #1e3c72;
+        }
+
+        .alert-box {
+            text-align: center;
+            padding: 30px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+
+        .alert-danger {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, #a8edea, #fed6e3);
+            color: #333;
+        }
+
+        .alert-icon {
+            font-size: 3.5rem;
+        }
+
+        .alert-title {
+            font-size: 1.6rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .info-card {
+            background: rgba(255,255,255,0.2);
+            padding: 12px;
+            border-radius: 12px;
+        }
+
+        .info-label {
+            font-size: 0.7rem;
+            opacity: 0.8;
+        }
+
+        .info-value {
+            font-size: 1rem;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .btn-clear {
+            background: #6c757d;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 22px;
+            height: 22px;
+            border: 3px solid white;
+            border-top-color: #1e3c72;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Tùy chỉnh nâng cao */
+        details {
+            margin-top: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+        }
+
+        summary {
+            cursor: pointer;
+            color: #666;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            font-family: monospace;
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        .settings {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .setting-item {
+            flex: 1;
+        }
+
+        .setting-item label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .setting-item input {
+            width: 100%;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        @media (max-width: 600px) {
+            .btn-group {
+                grid-template-columns: 1fr;
+            }
+            .header h1 {
+                font-size: 1.3rem;
+            }
+            .step-card {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🌡️ Hệ thống giám sát nhiệt độ thông minh</h1>
+            <p>Phát hiện sự cố: quá nóng, tăng đột ngột, cảm biến hỏng</p>
+            
+            <div class="guide">
+                <h3>📖 Cách sử dụng - 3 bước đơn giản:</h3>
+                <ol>
+                    <li><strong>Bước 1:</strong> Bấm vào <strong style="color:#1e3c72">1 trong 4 nút màu bên dưới</strong> để tạo dữ liệu mẫu</li>
+                    <li><strong>Bước 2:</strong> Bấm nút <strong style="color:#1e3c72">"🔍 KIỂM TRA NGAY"</strong> màu xanh to bên dưới</li>
+                    <li><strong>Bước 3:</strong> Xem kết quả - Hệ thống sẽ báo <strong>BÌNH THƯỜNG</strong> hoặc <strong>CẢNH BÁO</strong></li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- 3 bước trực quan -->
+        <div class="steps">
+            <div class="step-card">
+                <div class="step-number">1</div>
+                <h3>📋 Chọn tình huống</h3>
+                <p>Click vào 1 trong 4 nút màu bên dưới</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">2</div>
+                <h3>🚀 Kiểm tra ngay</h3>
+                <p>Nhấn nút "KIỂM TRA NGAY" màu xanh</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">3</div>
+                <h3>📊 Xem kết quả</h3>
+                <p>Xem kết luận BÌNH THƯỜNG hay CẢNH BÁO</p>
+            </div>
+        </div>
+
+        <!-- Trạng thái kết nối -->
+        <div class="status-card">
+            <div class="status-title">🔌 Trạng thái kết nối</div>
+            <div id="statusBadge" class="status-badge bg-yellow">⏳ Đang kiểm tra...</div>
+            <div id="statusDetail" style="margin-top: 10px; font-size: 0.85rem; color: #666;"></div>
+        </div>
+
+        <!-- ===== CÁC NÚT TẠO DỮ LIỆU MẪU ===== -->
+        <div class="scenario-section">
+            <div class="scenario-title">📋 Bước 1: Chọn tình huống kiểm tra</div>
+            <div class="scenario-desc">👇 <strong>Bấm vào một nút bên dưới</strong> để tạo dữ liệu mẫu:</div>
+            
+            <div class="btn-group">
+                <button class="scenario-btn btn-normal" id="btnNormal">
+                    <div class="icon">✅</div>
+                    <div class="name">Bình thường</div>
+                    <div class="info">Nhiệt độ ổn định, không có vấn đề</div>
+                </button>
+                
+                <button class="scenario-btn btn-hot" id="btnHot">
+                    <div class="icon">🔥</div>
+                    <div class="name">Quá nóng</div>
+                    <div class="info">Nhiệt độ tăng cao bất thường</div>
+                </button>
+                
+                <button class="scenario-btn btn-spike" id="btnSpike">
+                    <div class="icon">⚡</div>
+                    <div class="name">Tăng đột ngột</div>
+                    <div class="info">Nhiệt độ nhảy vọt trong giây lát</div>
+                </button>
+                
+                <button class="scenario-btn btn-stuck" id="btnStuck">
+                    <div class="icon">🔒</div>
+                    <div class="name">Cảm biến hỏng</div>
+                    <div class="info">Giá trị bị treo, không thay đổi</div>
+                </button>
+            </div>
+            
+            <div id="sampleAlert" class="alert-msg">
+                ✅ Đã tạo dữ liệu mẫu! Nhấn "KIỂM TRA NGAY" bên dưới.
+            </div>
+        </div>
+
+        <!-- Nút kiểm tra chính -->
+        <button class="main-btn" id="analyzeBtn">
+            🔍 KIỂM TRA NGAY
+        </button>
+
+        <!-- Kết quả -->
+        <div id="resultSection" class="result-section">
+            <div class="result-header">📊 Kết quả phân tích</div>
+            <div id="resultContent"></div>
+            <button class="btn-clear" id="clearBtn">🗑️ Xóa kết quả</button>
+        </div>
+
+        <!-- Dữ liệu kỹ thuật (ẩn) -->
+        <details>
+            <summary>🔧 Dữ liệu kỹ thuật (dành cho chuyên gia)</summary>
+            <textarea id="jsonData" placeholder="Dữ liệu JSON sẽ hiển thị ở đây..."></textarea>
+            <div class="settings">
+                <div class="setting-item">
+                    <label>📊 Số điểm dữ liệu:</label>
+                    <input type="range" id="dataCount" min="10" max="100" value="30">
+                    <span id="countLabel">30 điểm</span>
+                </div>
+                <div class="setting-item">
+                    <label>🌡️ Nhiệt độ tham chiếu (°C):</label>
+                    <input type="number" id="baseTemp" value="38" step="1">
+                </div>
+            </div>
+        </details>
+    </div>
+
+    <script>
+        // Lấy các phần tử DOM
+        const jsonTextarea = document.getElementById('jsonData');
+        const resultSection = document.getElementById('resultSection');
+        const resultContent = document.getElementById('resultContent');
+        const sampleAlert = document.getElementById('sampleAlert');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const dataCountSlider = document.getElementById('dataCount');
+        const countLabel = document.getElementById('countLabel');
+        const baseTempInput = document.getElementById('baseTemp');
+
+        let currentHistory = [];
+
+        // Cập nhật label số lượng
+        dataCountSlider.oninput = function() {
+            countLabel.textContent = this.value + ' điểm';
+        };
+
+        // Tạo dữ liệu mẫu
+        function generateData(scenario) {
+            const points = parseInt(dataCountSlider.value) || 30;
+            const baseTemp = parseFloat(baseTempInput.value) || 38;
+            const now = new Date();
+            const history = [];
+
+            for (let i = 0; i < points; i++) {
+                const timestamp = new Date(now.getTime() - (points - 1 - i) * 3600000);
+                const timeStr = timestamp.toISOString().slice(0, 19).replace('T', ' ');
+                let value;
+
+                if (scenario === 'normal') {
+                    value = baseTemp + Math.sin(i / 6) * 1.5 + (Math.random() - 0.5) * 0.8;
+                }
+                else if (scenario === 'anomaly') {
+                    if (i >= Math.floor(points * 0.5) && i < Math.floor(points * 0.7)) {
+                        value = baseTemp + 12 + Math.random() * 3;
+                    } else {
+                        value = baseTemp + Math.sin(i / 6) * 1.5 + (Math.random() - 0.5) * 0.8;
+                    }
+                }
+                else if (scenario === 'spike') {
+                    if (i === points - 1) {
+                        value = baseTemp + 18 + Math.random() * 5;
+                    } else if (i >= points - 5) {
+                        value = baseTemp + 8 + Math.random() * 3;
+                    } else {
+                        value = baseTemp + Math.sin(i / 6) * 1.5 + (Math.random() - 0.5) * 0.8;
+                    }
+                }
+                else if (scenario === 'stuck') {
+                    if (i >= Math.floor(points * 0.6)) {
+                        value = 42;
+                    } else {
+                        value = baseTemp + Math.sin(i / 6) * 1.5 + (Math.random() - 0.5) * 0.8;
+                    }
+                }
+                else {
+                    value = baseTemp;
+                }
+
+                history.push({
+                    timestamp: timeStr,
+                    value: parseFloat(value.toFixed(1)),
+                    device_id: "sensor_01"
+                });
+            }
+            return history;
+        }
+
+        // Tạo dữ liệu và hiển thị
+        function createSampleData(scenario, scenarioName) {
+            currentHistory = generateData(scenario);
+            const payload = { history: currentHistory };
+            jsonTextarea.value = JSON.stringify(payload, null, 2);
+            
+            // Hiển thị thông báo
+            sampleAlert.style.display = 'block';
+            sampleAlert.innerHTML = `✅ Đã tạo dữ liệu "${scenarioName}". Nhấn "KIỂM TRA NGAY" bên dưới.`;
+            setTimeout(() => {
+                sampleAlert.style.display = 'none';
+            }, 2000);
+            
+            // Cuộn đến nút kiểm tra
+            analyzeBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        // Gán sự kiện cho các nút
+        document.getElementById('btnNormal').onclick = () => createSampleData('normal', 'BÌNH THƯỜNG');
+        document.getElementById('btnHot').onclick = () => createSampleData('anomaly', 'QUÁ NÓNG');
+        document.getElementById('btnSpike').onclick = () => createSampleData('spike', 'TĂNG ĐỘT NGỘT');
+        document.getElementById('btnStuck').onclick = () => createSampleData('stuck', 'CẢM BIẾN HỎNG');
+
+        // Kiểm tra kết nối API
+        async function checkStatus() {
+            const badge = document.getElementById('statusBadge');
+            const detail = document.getElementById('statusDetail');
+            
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                
+                if (data.status === 'ok' && data.model_loaded) {
+                    badge.className = 'status-badge bg-green';
+                    badge.innerHTML = '✅ Hệ thống đã sẵn sàng';
+                    detail.innerHTML = '🎉 Kết nối thành công! Hãy chọn tình huống và nhấn "KIỂM TRA NGAY".';
+                } else {
+                    badge.className = 'status-badge bg-red';
+                    badge.innerHTML = '❌ Hệ thống chưa sẵn sàng';
+                    detail.innerHTML = '⚠️ Model chưa được tải. Chạy lệnh: python src/train_model.py';
+                }
+            } catch (error) {
+                badge.className = 'status-badge bg-red';
+                badge.innerHTML = '❌ Không kết nối được';
+                detail.innerHTML = '🚨 Server chưa chạy! Chạy lệnh: uvicorn src.app:app --reload';
+            }
+        }
+
+        // Phân tích dữ liệu
+        async function runAnalysis() {
+            if (currentHistory.length === 0) {
+                alert('⚠️ Bạn chưa tạo dữ liệu!\n\n👉 Hãy bấm vào 1 trong 4 nút màu (Xanh, Đỏ, Vàng, Xanh dương) ở trên để tạo dữ liệu mẫu trước.');
+                return;
+            }
+
+            const originalText = analyzeBtn.innerHTML;
+            analyzeBtn.innerHTML = '<span class="loading"></span> Đang phân tích...';
+            analyzeBtn.disabled = true;
+
+            try {
+                const payload = { history: currentHistory };
+                const response = await fetch('/detect-anomaly', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                displayResult(data);
+            } catch (error) {
+                alert('❌ Lỗi: ' + error.message + '\n\nĐảm bảo server đang chạy!');
+            } finally {
+                analyzeBtn.innerHTML = originalText;
+                analyzeBtn.disabled = false;
+            }
+        }
+
+        // Hiển thị kết quả
+        function displayResult(data) {
+            const isAnomaly = data.model_output?.is_anomaly;
+            const score = (data.model_output?.anomaly_score || 0) * 100;
+            const severity = data.event?.severity || 'UNKNOWN';
+            const eventType = data.event?.event_type || 'UNKNOWN';
+            const decision = data.event?.decision || 'UNKNOWN';
+            const explanation = data.event?.explanation || '';
+            
+            let html = '';
+            
+            if (isAnomaly) {
+                html = `
+                    <div class="alert-box alert-danger">
+                        <div class="alert-icon">🚨⚠️🔥</div>
+                        <div class="alert-title">CẢNH BÁO BẤT THƯỜNG!</div>
+                        <div>Hệ thống phát hiện sự cố - Cần kiểm tra ngay!</div>
+                        <div class="info-grid">
+                            <div class="info-card"><div class="info-label">Mức độ</div><div class="info-value">${severity}</div></div>
+                            <div class="info-card"><div class="info-label">Điểm bất thường</div><div class="info-value">${score.toFixed(1)}%</div></div>
+                            <div class="info-card"><div class="info-label">Loại sự cố</div><div class="info-value">${eventType.replace(/_/g, ' ')}</div></div>
+                            <div class="info-card"><div class="info-label">Hành động</div><div class="info-value">${decision.replace(/_/g, ' ')}</div></div>
+                        </div>
+                        <div style="margin-top: 15px; padding: 10px; background: rgba(255,255,255,0.15); border-radius: 10px;">
+                            📝 ${explanation}
+                        </div>
+                    </div>
+                `;
+            } else {
+                html = `
+                    <div class="alert-box alert-success">
+                        <div class="alert-icon">✅🌡️👍</div>
+                        <div class="alert-title">HỆ THỐNG BÌNH THƯỜNG</div>
+                        <div>Không phát hiện bất thường - Mọi thứ hoạt động tốt!</div>
+                        <div class="info-grid">
+                            <div class="info-card"><div class="info-label">Trạng thái</div><div class="info-value">Bình thường</div></div>
+                            <div class="info-card"><div class="info-label">Độ tin cậy</div><div class="info-value">${(100 - score).toFixed(1)}%</div></div>
+                        </div>
+                        <div style="margin-top: 15px;">📝 ${explanation}</div>
+                    </div>
+                `;
+            }
+            
+            resultContent.innerHTML = html;
+            resultSection.style.display = 'block';
+            resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Xóa kết quả
+        clearBtn.onclick = () => {
+            resultSection.style.display = 'none';
+            resultContent.innerHTML = '';
+        };
+
+        // Gán sự kiện cho nút kiểm tra
+        analyzeBtn.onclick = runAnalysis;
+
+        // Khởi tạo
+        window.onload = () => {
+            checkStatus();
+            setInterval(checkStatus, 30000);
+            // Tạo dữ liệu mặc định là "Bình thường"
+            createSampleData('normal', 'BÌNH THƯỜNG');
+        };
+    </script>
+</body>
+</html>
